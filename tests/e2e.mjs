@@ -319,7 +319,7 @@ try {
   const reportText = await win.evaluate(() => fetch('/api/diagnostics').then((r) => r.text()));
   check(/Crash reports: 1/.test(reportText) && reportText.includes('pretend crash'), 'Report includes the crash');
   check(!reportText.includes('s3cret'), 'Report never contains cookies');
-  check(reportText.includes('IDDM 2.0.4') && reportText.includes('---- log'), 'Report has version, settings and recent log');
+  check(reportText.includes('IDDM 2.0.5') && reportText.includes('---- log'), 'Report has version, settings and recent log');
   await win.click('#crashDismiss');
   await win.waitForFunction(() => document.querySelector('#crashBar').hidden, { timeout: 3000 });
   check(true, 'Crash notice can be dismissed');

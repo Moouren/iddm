@@ -1,6 +1,6 @@
 {
   "name": "iddm",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "private": true,
   "description": "IDDM: a standalone download manager for Windows (./app, Go) with a companion browser extension (./extension)",
   "license": "MIT",

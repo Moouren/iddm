@@ -2,6 +2,8 @@
 
 Thanks for helping. Bug reports, ideas and pull requests are all welcome.
 
+Security problems: please report them privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+
 ## Reporting a bug
 
 Open an issue and attach the diagnostic report: IDDM window → **Settings → Troubleshooting → Save report**. If the problem involves the browser, add the extension's log too (extension popup → **Browser settings → Copy debug info**). Neither contains cookies or the secret parts of links, but have a quick look before posting.

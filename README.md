@@ -1,6 +1,7 @@
 # IDDM Download Manager
 
 [![CI](https://github.com/Moouren/iddm/actions/workflows/ci.yml/badge.svg)](https://github.com/Moouren/iddm/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/Moouren/iddm/actions/workflows/codeql.yml/badge.svg)](https://github.com/Moouren/iddm/actions/workflows/codeql.yml)
 [![Latest release](https://img.shields.io/github/v/release/Moouren/iddm)](https://github.com/Moouren/iddm/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -37,6 +38,16 @@ Download `IDDM-windows.zip` from the [latest release](https://github.com/Moouren
 5. Click the icon. It should say **Running**.
 
 **Updating to a new version:** click **Exit** in the IDDM window, replace `IDDM.exe` and the `extension` folder with the new ones, run `IDDM.exe` once, then click the reload icon on the IDDM card in `chrome://extensions`. Your download list and settings are kept. See [CHANGELOG.md](CHANGELOG.md) for what changed.
+
+### Verifying your download
+
+Every release is built by GitHub Actions straight from the public source code. Nobody uploads the files by hand. Three ways to check a download:
+
+- **Build attestation:** with the [GitHub CLI](https://cli.github.com/), run `gh attestation verify IDDM-windows.zip --repo Moouren/iddm` (or the same for `IDDM.exe`). `Verification succeeded` means the file is exactly what this repository's code builds to.
+- **Checksums:** compare with `SHA256SUMS.txt` from the release (in PowerShell: `Get-FileHash IDDM-windows.zip`).
+- **Antivirus scan:** the release notes link to a VirusTotal scan of the files.
+
+The code is also scanned by [CodeQL](https://github.com/Moouren/iddm/security/code-scanning) on every change. To report a security problem privately, see [SECURITY.md](SECURITY.md).
 
 ## Using it
 
@@ -134,7 +145,7 @@ The end-to-end test uses `IDDM_HOME`, `IDDM_NO_WINDOW` and `IDDM_MANIFEST_DIR` s
 
 GitHub Actions runs the unit tests on Linux and Windows for every push and pull request.
 
-**Releasing:** set the same version in `app/main.go` (`Version`), `extension/manifest.json` and `package.json`, add a section to `CHANGELOG.md`, then push a tag such as `v2.0.5`. The release workflow checks the versions match, builds `IDDM.exe`, packs `IDDM-windows.zip` and publishes the GitHub release with the changelog section as notes.
+**Releasing:** set the same version in `app/main.go` (`Version`), `extension/manifest.json` and `package.json`, add a section to `CHANGELOG.md`, then push a tag such as `v2.0.5`. The release workflow checks the versions match, runs the tests, builds `IDDM.exe`, packs `IDDM-windows.zip`, records a build attestation and publishes the GitHub release with the changelog section as notes. It then uploads the files to VirusTotal and adds the scan links to the notes; that step needs a free VirusTotal API key saved as the repository secret `VT_API_KEY` (`gh secret set VT_API_KEY`) and is skipped without it.
 
 
 | Path | What it does |

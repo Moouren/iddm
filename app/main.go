@@ -19,7 +19,7 @@ import (
 )
 
 const (
-	Version  = "2.0.4"
+	Version  = "2.0.5"
 	HostName = "com.iddm.helper"
 	Port     = 47213
 )

@@ -2,6 +2,16 @@
 
 All notable changes to IDDM. Versions follow [semantic versioning](https://semver.org/).
 
+## [2.0.5] - 2026-12-14
+
+### Added
+- Release files come with a **build attestation**: GitHub's signed proof that they were built by this repository's release workflow from the release's public source code. Check it with `gh attestation verify IDDM-windows.zip --repo Moouren/iddm`.
+- Each release is scanned with VirusTotal, with links in the release notes.
+- The code is checked by CodeQL security scanning on every change.
+- `SECURITY.md`: how to report a security problem privately, and how IDDM protects you.
+
+No changes to the program or the extension.
+
 ## [2.0.4] - 2026-12-14
 
 ### Added

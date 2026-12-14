@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "IDDM Download Manager",
   "short_name": "IDDM",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "description": "Companion for the IDDM download manager app: sends browser downloads, page videos (MP4, WebM, HLS) and YouTube links to IDDM.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7CRfhF+O9ddeluAANt6XaOqPGwudF7DWS5CT3O7xhbD2DP+MfF1KDj8GLlVi0LQCV1QA/pzOYHbNBgdb9For/ZLQgqWExjF8ZLFAugdcDnan1DLoqlfz6HWjK8myJ/SQKIvmBmkyxttS1iVZfTs+3RGX7f66nGxkVbDmYUpyb7w1P84TX1lmpeA7IicecH9Y0fEsNd4WiGkuRYxdbVhZiCL+77PUWH77N6rmbmrcIgI+wUrKQZeIsgjlkHxZnws+a2NTpQQjDG+9nl3YXmdlJ9Nyqigwx0QAl73H9US3xvYnX7hHaDLbaZIovZn9BB7fa8TQ6o6WQRdYt+BfLW3iTQIDAQAB",
   "minimum_chrome_version": "116",

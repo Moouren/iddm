@@ -1,0 +1,68 @@
+name: VirusTotal scan
+
+# Uploads a release's files to VirusTotal (about 70 antivirus engines) and adds
+# the result links to the release notes. Runs after every release (called from
+# release.yml) or by hand: Actions → VirusTotal scan → Run workflow.
+#
+# Needs a free VirusTotal API key saved as the repository secret VT_API_KEY
+# (virustotal.com → sign in → API key; then: gh secret set VT_API_KEY).
+# Without it the scan is skipped with a warning.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to scan, for example v2.0.5
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    env:
+      VT_API_KEY: ${{ secrets.VT_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Check for the VirusTotal key
+        if: env.VT_API_KEY == ''
+        run: echo "::warning::No VT_API_KEY secret, so the release was not scanned. See the comment at the top of virustotal.yml."
+
+      - name: Upload the release files to VirusTotal
+        if: env.VT_API_KEY != ''
+        run: |
+          mkdir assets && cd assets
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern IDDM-windows.zip
+          unzip -q IDDM-windows.zip
+          : > ../links.md
+          for f in IDDM/IDDM.exe IDDM-windows.zip; do
+            sha=$(sha256sum "$f" | cut -d' ' -f1)
+            curl --fail --silent --show-error --retry 3 \
+              --url https://www.virustotal.com/api/v3/files \
+              --header "x-apikey: $VT_API_KEY" \
+              --form "file=@$f" > /dev/null
+            echo "- [$(basename "$f")](https://www.virustotal.com/gui/file/$sha)" >> ../links.md
+          done
+          cat ../links.md
+
+      - name: Add the links to the release notes
+        if: env.VT_API_KEY != ''
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
+          if grep -q "virustotal.com/gui/file" notes.md; then
+            echo "The release notes already have VirusTotal links."
+            exit 0
+          fi
+          {
+            echo
+            echo "**VirusTotal scan** (results appear a few minutes after the release):"
+            cat links.md
+          } >> notes.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md

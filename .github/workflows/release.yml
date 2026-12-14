@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write      # for the build attestation
+  attestations: write
 
 jobs:
   release:
@@ -50,6 +52,13 @@ jobs:
           sha256sum IDDM-windows.zip >> SHA256SUMS.txt
           cat SHA256SUMS.txt
 
+      - name: Build attestation (proves these files were built here from this source)
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            IDDM-windows.zip
+            dist/IDDM.exe
+
       - name: Release notes from CHANGELOG.md
         run: |
           awk -v v="$VERSION" '
@@ -63,6 +72,8 @@ jobs:
           **Install:** download `IDDM-windows.zip`, unzip it, run `IDDM.exe`, then load the `extension` folder in `chrome://extensions` (Developer mode → Load unpacked). See the [README](https://github.com/Moouren/iddm#install-on-windows).
 
           **Updating:** click **Exit** in IDDM, replace `IDDM.exe` and the `extension` folder, run `IDDM.exe` once, and reload the IDDM extension in `chrome://extensions`.
+
+          **Verify the download:** these files were built by GitHub Actions from this release's public source code. Check it with `gh attestation verify IDDM-windows.zip --repo Moouren/iddm` (or `IDDM.exe`); checksums are in `SHA256SUMS.txt`. See [SECURITY.md](https://github.com/Moouren/iddm/blob/main/SECURITY.md#verifying-a-download).
           EOF
           cat notes.md
 
@@ -70,3 +81,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" IDDM-windows.zip SHA256SUMS.txt --title "IDDM $VERSION" --notes-file notes.md
+
+  virustotal:
+    needs: release
+    uses: ./.github/workflows/virustotal.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit
