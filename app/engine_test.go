@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"testing"
@@ -407,6 +408,9 @@ func TestCrashIsRecordedAndReportedNextStart(t *testing.T) {
 	os.Setenv("IDDM_HOME", home)
 	defer os.Setenv("IDDM_HOME", old)
 	setupCrashOutput() // the next start
+	// The app keeps crash.log open on purpose; let go of it so Windows can
+	// remove the test folder.
+	defer debug.SetCrashOutput(nil, debug.CrashOptions{})
 	if c := takeLastCrash(); !strings.HasPrefix(c, "crash-") {
 		t.Fatalf("next start did not notice the crash: %q", c)
 	}
