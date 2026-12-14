@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IDDM Download Manager</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="toolbar" role="toolbar" aria-label="Main actions">
+  <button id="tbAdd" title="Add a link (Ctrl+N)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add URL</span></button>
+  <span class="sep"></span>
+  <button id="tbResume" title="Resume selected"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg><span>Resume</span></button>
+  <button id="tbPause" title="Pause selected"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span>Pause</span></button>
+  <button id="tbDelete" title="Delete selected (Del)"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg><span>Delete</span></button>
+  <button id="tbClear" title="Remove finished downloads from the list"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10M5 20h14"/></svg><span>Delete completed</span></button>
+  <span class="sep"></span>
+  <button id="tbStartAll" title="Resume all paused downloads"><svg viewBox="0 0 24 24"><path d="M4 5l8 7-8 7zM12 5l8 7-8 7z"/></svg><span>Start queue</span></button>
+  <button id="tbStopAll" title="Pause all downloads"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg><span>Stop all</span></button>
+  <span class="sep"></span>
+  <button id="tbOpen" title="Open file (Enter)"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></svg><span>Open</span></button>
+  <button id="tbFolder" title="Show in folder"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg><span>Folder</span></button>
+  <span class="grow"></span>
+  <button id="tbSettings" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>Settings</span></button>
+  <button id="tbExit" title="Quit IDDM (downloads stop)"><svg viewBox="0 0 24 24"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg><span>Exit</span></button>
+</header>
+
+<div id="crashBar" class="crashbar" role="alert" hidden>
+  <span><strong>IDDM closed unexpectedly last time.</strong> A crash report was saved in the log folder.</span>
+  <button id="crashLogs">Open log folder</button>
+  <button id="crashReport">Save report</button>
+  <button id="crashDismiss" title="Hide this message">Dismiss</button>
+</div>
+
+<div class="main">
+  <nav class="sidebar" aria-label="Categories">
+    <div class="group">
+      <button class="cat active" data-cat="all">All downloads <b data-count="all"></b></button>
+      <button class="cat" data-cat="unfinished">Unfinished <b data-count="unfinished"></b></button>
+      <button class="cat" data-cat="finished">Finished <b data-count="finished"></b></button>
+    </div>
+    <div class="group">
+      <div class="glabel">Type</div>
+      <button class="cat" data-cat="video">Video <b data-count="video"></b></button>
+      <button class="cat" data-cat="music">Music <b data-count="music"></b></button>
+      <button class="cat" data-cat="compressed">Compressed <b data-count="compressed"></b></button>
+      <button class="cat" data-cat="documents">Documents <b data-count="documents"></b></button>
+      <button class="cat" data-cat="programs">Programs <b data-count="programs"></b></button>
+      <button class="cat" data-cat="other">Other <b data-count="other"></b></button>
+    </div>
+    <input id="search" type="search" placeholder="Search" aria-label="Search downloads">
+  </nav>
+
+  <section class="content">
+    <div class="tablewrap" id="tablewrap" tabindex="0">
+      <table id="list" aria-label="Downloads">
+        <thead><tr>
+          <th class="c-name">File name</th>
+          <th class="c-size">Size</th>
+          <th class="c-status">Status</th>
+          <th class="c-left">Time left</th>
+          <th class="c-speed">Transfer rate</th>
+          <th class="c-added">Added</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty" class="empty" hidden>
+        <p><strong>No downloads here yet.</strong></p>
+        <p>Click <em>Add URL</em>, or download something in Chrome/Edge with the IDDM extension installed — it will appear here.</p>
+      </div>
+    </div>
+    <div class="details" id="details" hidden>
+      <div class="dhead">
+        <strong id="dName"></strong>
+        <span id="dStatus" class="muted"></span>
+      </div>
+      <canvas id="dBar" height="14" aria-label="Download progress by connection"></canvas>
+      <dl>
+        <dt>Address</dt><dd><a id="dUrl" href="#"></a></dd>
+        <dt class="dPageRow">Page</dt><dd class="dPageRow"><a id="dPage" href="#" title="Open this page in the browser"></a></dd>
+        <dt>Saved to</dt><dd id="dPath"></dd>
+        <dt>Downloaded</dt><dd id="dDone"></dd>
+        <dt>Connections</dt><dd id="dConns"></dd>
+        <dt>Resume</dt><dd id="dResume"></dd>
+      </dl>
+    </div>
+  </section>
+</div>
+
+<footer class="statusbar">
+  <span id="sbConn" class="dot"></span>
+  <span id="sbSummary"></span>
+  <span class="grow"></span>
+  <span id="sbTools"></span>
+  <span id="sbSpeed"></span>
+</footer>
+
+<menu id="ctx" class="ctx" hidden>
+  <li data-act="open">Open</li>
+  <li data-act="folder">Open folder</li>
+  <li class="line"></li>
+  <li data-act="resume">Resume</li>
+  <li data-act="pause">Pause</li>
+  <li data-act="refresh">Refresh download address…</li>
+  <li data-act="openpage">Open download page</li>
+  <li data-act="restart">Restart from beginning</li>
+  <li class="line"></li>
+  <li data-act="up">Move up in queue</li>
+  <li data-act="down">Move down in queue</li>
+  <li data-act="copy">Copy address</li>
+  <li class="line"></li>
+  <li data-act="delete">Delete</li>
+</menu>
+
+<dialog id="addDlg" aria-labelledby="addTitle">
+  <form method="dialog" id="addForm">
+    <h2 id="addTitle">Add download</h2>
+    <label>Address (one per line)
+      <textarea id="addUrls" rows="4" required spellcheck="false" placeholder="https://"></textarea>
+    </label>
+    <label>Save to
+      <span class="row"><input id="addDir" type="text" spellcheck="false"><button type="button" id="addBrowse">Browse…</button></span>
+    </label>
+    <label id="addQualityRow" hidden>Video quality
+      <select id="addQuality"></select>
+    </label>
+    <label class="check"><input type="checkbox" id="addPaused"> Add paused (start later)</label>
+    <p id="addErr" class="err" hidden></p>
+    <div class="buttons">
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button value="ok" class="primary" id="addOk">Start download</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="refDlg" aria-labelledby="refTitle">
+  <form method="dialog" id="refForm">
+    <h2 id="refTitle">Refresh download address</h2>
+    <p class="muted" id="refFor"></p>
+    <fieldset id="refPageBox">
+      <legend>Get a new link from the page (easiest)</legend>
+      <p class="muted">IDDM opens the page the download came from: <span id="refPage" class="mono"></span><br>
+        Click the download (or <em>Download video</em>) there again. IDDM uses the new link for this download and continues where it stopped.</p>
+      <div class="row"><button type="button" class="primary" id="refOpen">Open the page</button></div>
+    </fieldset>
+    <label>Or paste a new address
+      <input id="refUrl" type="text" spellcheck="false" placeholder="https://">
+    </label>
+    <p class="muted small">IDDM checks that the new link is the same file (same size, or for videos the same number of pieces); if not, it is refused and your downloaded part is kept.</p>
+    <p id="refErr" class="err" hidden></p>
+    <div class="buttons">
+      <button type="button" id="refClose">Close</button>
+      <button value="ok" class="primary" id="refOk">Use this address</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="setDlg" aria-labelledby="setTitle">
+  <form method="dialog" id="setForm">
+    <h2 id="setTitle">Settings</h2>
+    <label>Download folder
+      <span class="row"><input id="sDir" type="text" spellcheck="false"><button type="button" id="sBrowse">Browse…</button></span>
+    </label>
+    <div class="grid">
+      <label>Downloads at the same time
+        <input id="sMax" type="number" min="1" max="20">
+      </label>
+      <label>Connections per download
+        <input id="sConns" type="number" min="1" max="32">
+      </label>
+      <label>Speed limit (KB/s, 0 = none)
+        <input id="sLimit" type="number" min="0" step="50">
+      </label>
+      <label>YouTube quality
+        <select id="sQuality"></select>
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" id="sOpenOnAdd"> Show this window when the browser hands over a download</label>
+    <label class="check"><input type="checkbox" id="sAutostart"> Start IDDM with Windows (in the background)</label>
+    <label class="check"><input type="checkbox" id="sResumeOnStart"> Continue unfinished downloads when IDDM starts (after closing it, a crash or a shutdown)</label>
+    <fieldset>
+      <legend>YouTube support (yt-dlp)</legend>
+      <p id="sTools" class="muted"></p>
+      <button type="button" id="sUpdate">Update yt-dlp now</button>
+      <pre id="sUpdateOut" hidden></pre>
+    </fieldset>
+    <fieldset>
+      <legend>Troubleshooting</legend>
+      <p class="muted">If something goes wrong, the report helps find out why. It contains settings, unfinished downloads and the recent log — never cookies or the secret parts of links.</p>
+      <div class="row">
+        <button type="button" id="tOpenLogs">Open log folder</button>
+        <button type="button" id="tSaveReport">Save report…</button>
+        <button type="button" id="tCopyReport">Copy report</button>
+      </div>
+    </fieldset>
+    <p id="setErr" class="err" hidden></p>
+    <div class="buttons">
+      <span class="muted" id="sVersion"></span>
+      <span class="grow"></span>
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button value="ok" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

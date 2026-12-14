@@ -1,0 +1,72 @@
+name: Release
+
+# Push a tag like v2.0.5 to publish a release. The versions in app/main.go,
+# extension/manifest.json and package.json must match the tag, and
+# CHANGELOG.md needs a "## [2.0.5]" section (used as the release notes).
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/go.mod
+
+      - name: Check versions match the tag
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          ok=1
+          grep -Eq "Version *= *\"$v\"" app/main.go || { echo "::error::app/main.go Version is not $v"; ok=0; }
+          grep -q "\"version\": \"$v\"" extension/manifest.json || { echo "::error::extension/manifest.json version is not $v"; ok=0; }
+          grep -q "\"version\": \"$v\"" package.json || { echo "::error::package.json version is not $v"; ok=0; }
+          grep -q "^## \[$v\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $v"; ok=0; }
+          [ "$ok" = 1 ]
+
+      - name: Tests
+        working-directory: app
+        run: go test -count=1 ./...
+
+      - name: Build IDDM.exe
+        working-directory: app
+        run: GOOS=windows GOARCH=amd64 go build -trimpath -ldflags='-H=windowsgui -s -w' -o ../dist/IDDM.exe .
+
+      - name: Pack IDDM-windows.zip
+        run: |
+          mkdir -p build/IDDM
+          cp dist/IDDM.exe README.md LICENSE CHANGELOG.md build/IDDM/
+          cp -R extension build/IDDM/extension
+          (cd build && zip -qr -X ../IDDM-windows.zip IDDM -x '*/.*')
+          (cd dist && sha256sum IDDM.exe) > SHA256SUMS.txt
+          sha256sum IDDM-windows.zip >> SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Release notes from CHANGELOG.md
+        run: |
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          cat >> notes.md <<'EOF'
+
+          ---
+          **Install:** download `IDDM-windows.zip`, unzip it, run `IDDM.exe`, then load the `extension` folder in `chrome://extensions` (Developer mode → Load unpacked). See the [README](https://github.com/Moouren/iddm#install-on-windows).
+
+          **Updating:** click **Exit** in IDDM, replace `IDDM.exe` and the `extension` folder, run `IDDM.exe` once, and reload the IDDM extension in `chrome://extensions`.
+          EOF
+          cat notes.md
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" IDDM-windows.zip SHA256SUMS.txt --title "IDDM $VERSION" --notes-file notes.md

@@ -1,0 +1,25 @@
+{
+  "name": "iddm",
+  "version": "2.0.4",
+  "private": true,
+  "description": "IDDM: a standalone download manager for Windows (./app, Go) with a companion browser extension (./extension)",
+  "license": "MIT",
+  "homepage": "https://github.com/Moouren/iddm#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Moouren/iddm.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Moouren/iddm/issues"
+  },
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/hls.test.mjs && cd app && go test -count=1 .",
+    "test:e2e": "node tests/e2e.mjs",
+    "build:win": "cd app && GOOS=windows GOARCH=amd64 go build -p 1 -trimpath -ldflags='-H=windowsgui -s -w' -o ../dist/IDDM.exe .",
+    "zip": "rm -rf build/IDDM && mkdir -p build/IDDM && cp dist/IDDM.exe README.md LICENSE CHANGELOG.md build/IDDM/ && cp -R extension build/IDDM/extension && cd build && rm -f ../IDDM-windows.zip && zip -qr -X ../IDDM-windows.zip IDDM -x '*/.*' && cd .. && rm -rf build"
+  },
+  "devDependencies": {
+    "puppeteer": "^26.0.0"
+  }
+}

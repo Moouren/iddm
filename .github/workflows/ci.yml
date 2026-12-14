@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/go.mod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: JS unit tests
+        run: node --test tests/hls.test.mjs
+
+      - name: Go vet
+        working-directory: app
+        run: go vet ./...
+
+      - name: Go tests (with race detector)
+        if: runner.os == 'Linux'
+        working-directory: app
+        run: go test -race -count=1 ./...
+
+      - name: Go tests
+        if: runner.os == 'Windows'
+        working-directory: app
+        run: go test -count=1 ./...
+
+  build:
+    name: Windows build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/go.mod
+
+      - name: Vet for Windows
+        working-directory: app
+        run: GOOS=windows GOARCH=amd64 go vet ./...
+
+      - name: Build IDDM.exe
+        working-directory: app
+        run: GOOS=windows GOARCH=amd64 go build -trimpath -ldflags='-H=windowsgui -s -w' -o ../dist/IDDM.exe .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IDDM-exe
+          path: dist/IDDM.exe
+          retention-days: 14

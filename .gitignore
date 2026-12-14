@@ -1,0 +1,14 @@
+# dependencies (npm install)
+node_modules/
+
+# build output
+dist/
+build/
+*.zip
+SHA256SUMS.txt
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

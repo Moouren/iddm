@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>IDDM</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon48.png" alt="" width="22" height="22" />
+      <strong>IDDM</strong>
+      <span id="appStatus" class="status"><i></i><span>Checking…</span></span>
+      <span class="grow"></span>
+      <button id="openApp" class="primary" title="Show the IDDM window">Open IDDM</button>
+    </header>
+
+    <div id="missing" class="notice" hidden>
+      <strong>The IDDM app is not installed.</strong>
+      <p>Downloads are done by the IDDM program, not by the browser. Run <b>IDDM.exe</b> once — it sets itself up — then click “Check again”.</p>
+      <button id="recheck">Check again</button>
+    </div>
+
+    <form id="addForm">
+      <input id="addUrl" type="text" placeholder="Paste a link to download with IDDM…" autocomplete="off" spellcheck="false" />
+      <button type="submit" class="primary">Add</button>
+    </form>
+
+    <h3>On this page <span id="pageCount" class="pill"></span></h3>
+    <div id="mediaList"></div>
+
+    <details id="settingsBox">
+      <summary>Browser settings</summary>
+      <form id="settingsForm" class="settings">
+        <label class="check">
+          <input name="captureDownloads" type="checkbox" />
+          <span>Send browser downloads to IDDM (if IDDM is unavailable, the browser downloads as usual)</span>
+        </label>
+        <label class="check">
+          <input name="overlay" type="checkbox" />
+          <span>Show the “Download video” button over videos</span>
+        </label>
+        <label>
+          <span>Ignore page media smaller than (KB)</span>
+          <input name="minMediaKB" type="number" min="0" />
+        </label>
+        <p class="muted small">Download folder, connections, speed limit and YouTube quality are in the IDDM window → Settings.</p>
+        <p class="small"><button type="button" id="copyDebug">Copy debug info</button>
+          <span class="muted">for reporting a problem (no cookies or secret link parts)</span></p>
+      </form>
+    </details>
+
+    <p id="msg" class="msg" hidden></p>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
