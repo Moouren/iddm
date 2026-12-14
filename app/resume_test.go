@@ -546,3 +546,33 @@ func TestGetLinkNeedsAPage(t *testing.T) {
 		t.Fatal("without a known page there is nothing to open")
 	}
 }
+
+func TestFoldersMustBeFullPaths(t *testing.T) {
+	e := newTestEngine(t, nil)
+	if _, err := e.Add(AddRequest{URL: "http://127.0.0.1:9/a.bin", Dir: "../../somewhere", Paused: true}); err == nil {
+		t.Fatal("a relative folder must be refused")
+	}
+	s := e.settingsCopy()
+	s.Dir = "relative/dir"
+	if err := e.SetSettings(s); err == nil {
+		t.Fatal("a relative download folder must be refused in Settings")
+	}
+	// The browser extension never chooses folders: its downloads go to the Settings folder.
+	id := addOne(t, e, AddRequest{URL: "http://127.0.0.1:9/b.bin", Dir: t.TempDir(), Paused: true, Source: sourceExtension})
+	if got := item(e, id).Dir; got != e.settingsCopy().Dir {
+		t.Fatalf("extension download went to %q", got)
+	}
+}
+
+func TestArchiveEntriesWithDotDotAreSkipped(t *testing.T) {
+	for name, want := range map[string]bool{
+		"ffmpeg-7.1/bin/ffmpeg.exe": false,
+		"../ffmpeg.exe":             true,
+		`bin\..\..\ffmpeg.exe`:      true,
+		"a..b/ffmpeg.exe":           false,
+	} {
+		if hasDotDot(name) != want {
+			t.Errorf("hasDotDot(%q) = %v", name, !want)
+		}
+	}
+}

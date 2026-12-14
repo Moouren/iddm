@@ -202,3 +202,6 @@ func osVersion() string {
 	}
 	return runtime.GOOS
 }
+
+// exampleDir is shown when a folder is not a full path.
+const exampleDir = "/home/you/Downloads"

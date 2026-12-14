@@ -10,7 +10,10 @@ All notable changes to IDDM. Versions follow [semantic versioning](https://semve
 - The code is checked by CodeQL security scanning on every change.
 - `SECURITY.md`: how to report a security problem privately, and how IDDM protects you.
 
-No changes to the program or the extension.
+### Security
+- Download folders must be full paths; the browser extension can no longer choose a folder (its downloads always go to the folder from Settings).
+- Line breaks inside file names, links or server messages can no longer fake extra entries in IDDM's log.
+- Tool archives (yt-dlp, ffmpeg, Deno) are refused entries that point outside their folder.
 
 ## [2.0.4] - 2026-12-14
 

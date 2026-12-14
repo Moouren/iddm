@@ -280,6 +280,14 @@ func (e *Engine) Add(r AddRequest) ([]*Item, error) {
 	if !isWebURL(r.Page) {
 		r.Page = ""
 	}
+	if r.Source == sourceExtension {
+		r.Dir = "" // the browser never chooses folders; downloads go to the folder from Settings
+	}
+	dir, err := cleanDir(r.Dir)
+	if err != nil {
+		return nil, err
+	}
+	r.Dir = dir
 	if r.URL != "" && len(r.URLs) == 0 && r.Source == sourceExtension {
 		if it := e.continueAwaiting(r); it != nil {
 			return []*Item{it}, nil
@@ -368,6 +376,19 @@ func kindFor(kind, u string) string {
 		return "hls"
 	}
 	return "file"
+}
+
+// cleanDir accepts only a full folder path (like C:\Users\you\Downloads), so
+// a download can never end up somewhere relative to wherever IDDM runs from.
+func cleanDir(d string) (string, error) {
+	d = strings.TrimSpace(d)
+	if d == "" {
+		return "", nil
+	}
+	if !filepath.IsAbs(d) {
+		return "", errors.New("the folder must be a full path, for example " + exampleDir)
+	}
+	return filepath.Clean(d), nil
 }
 
 // sourceExtension marks downloads handed over by the browser extension.
@@ -639,6 +660,11 @@ func (e *Engine) SetSettings(s Settings) error {
 	if s.SpeedLimitKB < 0 {
 		s.SpeedLimitKB = 0
 	}
+	dir, err := cleanDir(s.Dir)
+	if err != nil {
+		return err
+	}
+	s.Dir = dir
 	if s.Dir == "" {
 		s.Dir = defaultSettings().Dir
 	}

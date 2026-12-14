@@ -268,3 +268,6 @@ func osVersion() string {
 	}
 	return strings.TrimSpace(name + " " + v["DisplayVersion"] + " (build " + build + ")")
 }
+
+// exampleDir is shown when a folder is not a full path.
+const exampleDir = `C:\Users\you\Downloads`

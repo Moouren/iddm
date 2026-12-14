@@ -451,3 +451,18 @@ func TestReportHasNoSecrets(t *testing.T) {
 		t.Errorf("safeURL = %q", got)
 	}
 }
+
+func TestLogEntriesCannotBeFaked(t *testing.T) {
+	f, err := os.CreateTemp(t.TempDir(), "log")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	w := entryWriter{f}
+	w.Write([]byte("2026/01/01 added \"evil\n2026/01/01 [fake] completed\r\".mp4\n"))
+	data, _ := os.ReadFile(f.Name())
+	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	if len(lines) != 2 || !strings.HasPrefix(lines[1], "  ") || strings.Contains(string(data), "\r") {
+		t.Fatalf("a line break in a value must not start a new entry: %q", data)
+	}
+}

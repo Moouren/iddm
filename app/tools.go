@@ -110,6 +110,9 @@ func installTool(spec toolSpec, log func(string)) error {
 		want[f] = true
 	}
 	for _, f := range zr.File {
+		if hasDotDot(f.Name) {
+			continue // never trust an archive entry that points outside its folder
+		}
 		base := filepath.Base(f.Name)
 		if f.FileInfo().IsDir() || !want[base] {
 			continue
@@ -124,6 +127,15 @@ func installTool(spec toolSpec, log func(string)) error {
 	}
 	log(spec.Label + ": installed")
 	return nil
+}
+
+func hasDotDot(name string) bool {
+	for _, part := range strings.FieldsFunc(name, func(r rune) bool { return r == '/' || r == '\\' }) {
+		if part == ".." {
+			return true
+		}
+	}
+	return false
 }
 
 func extract(f *zip.File, dst string) error {

@@ -50,7 +50,7 @@ func setupLogging(prefix string, rotate bool) {
 	if err != nil {
 		return
 	}
-	log.SetOutput(f)
+	log.SetOutput(entryWriter{f})
 	log.SetFlags(log.Ldate | log.Ltime | log.Lmicroseconds)
 	log.SetPrefix(prefix)
 }
@@ -116,6 +116,22 @@ func recoverRun(what string, onPanic func(msg string)) {
 			onPanic(fmt.Sprint(r))
 		}
 	}
+}
+
+// entryWriter keeps every log entry recognisable: line breaks inside a
+// message (from a file name, a link or a server's error text) are indented,
+// so they can never pass for a separate entry, which always starts with the
+// date. Carriage returns are dropped.
+type entryWriter struct{ w *os.File }
+
+func (e entryWriter) Write(p []byte) (int, error) {
+	s := strings.TrimSuffix(string(p), "\n")
+	s = strings.ReplaceAll(s, "\r", "")
+	s = strings.ReplaceAll(s, "\n", "\n  ")
+	if _, err := e.w.WriteString(s + "\n"); err != nil {
+		return 0, err
+	}
+	return len(p), nil
 }
 
 // safeURL is a link for the log: scheme, host and path only. Query strings
